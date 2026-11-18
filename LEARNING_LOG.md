@@ -37,3 +37,18 @@ Stacks the results of two queries on top of each other. The queries must have th
 
 ## Why mergers matter for counting
 When banks merge, old complaints stay under the old name. If we only search the new name, the bank looks like it had almost no complaints before the merger. Deposits change the same way, so we must match complaint names to the deposits that include them.
+
+## JOIN with a lookup table
+`bank_lookup` is a small table we typed in with `VALUES`. Joining the complaints to it does two jobs at once: it keeps only the companies in the lookup (an inner JOIN drops rows with no match), and it adds the short bank name to each row.
+
+## CASE WHEN
+SQL's version of if / else. It checks each condition from top to bottom and uses the first one that is true. We used it to change old product names into new ones, and to split "Credit card or prepaid card" using the sub-product.
+
+## CAST and data types
+The raw data is all text. `CAST(x AS DATE)` and `CAST(x AS BIGINT)` turn text into real dates and numbers, so we can do date math and sort correctly. If any value can't be converted, the query fails, which is a free quality check.
+
+## COALESCE
+Returns the first value that is not blank. `COALESCE(state, 'Unknown')` keeps the state if there is one, and uses "Unknown" if it is blank.
+
+## Keeping the original next to the cleaned value
+We kept `product_original` and `issue_original` next to the cleaned columns. If someone asks "what did the CFPB actually say?", we can show them, and we can check our mapping later.

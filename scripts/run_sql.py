@@ -41,7 +41,11 @@ def label_for(sql_text: str, statement_sql: str, start: int) -> tuple:
 
 def print_table(columns, rows) -> None:
     shown = rows[:MAX_ROWS]
-    cells = [[("" if v is None else f"{v:,}" if isinstance(v, int) else str(v)) for v in r] for r in shown]
+    # Add thousands commas to counts (19,225,276), but not to years (2019)
+    no_commas = [("year" in c.lower()) for c in columns]
+    cells = [[("" if v is None
+               else f"{v:,}" if isinstance(v, int) and not no_commas[i]
+               else str(v)) for i, v in enumerate(r)] for r in shown]
     widths = [max([len(c)] + [len(r[i]) for r in cells]) for i, c in enumerate(columns)]
     widths = [min(w, 70) for w in widths]
     print("  " + " | ".join(c.ljust(w) for c, w in zip(columns, widths)))
