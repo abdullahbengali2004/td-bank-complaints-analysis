@@ -1,0 +1,12 @@
+# Raw downloads are large (the CFPB file is several GB).
+# Anyone can re-create them with the scripts in scripts/.
+data/raw/
+
+# DuckDB database file, rebuilt from the SQL files
+*.duckdb
+*.duckdb.wal
+
+# Mac and Python clutter
+.DS_Store
+__pycache__/
+.venv/
