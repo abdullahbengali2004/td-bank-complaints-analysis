@@ -64,3 +64,24 @@ Matching our counts with the CFPB website's own search proves more than checking
 
 ## PASS / FAIL columns
 Writing checks so they print PASS or FAIL (with CASE WHEN) makes problems easy to spot when re-running everything later, instead of reading every number by eye.
+
+## CTE (WITH ... AS)
+A named temporary result you build first and then query, like a mini table that only exists for one query. It splits a hard query into readable steps, for example "count per bank per year" first, then "add last year's count".
+
+## Window functions: LAG and RANK
+Window functions look at other rows without collapsing them like GROUP BY does. `LAG(x) OVER (PARTITION BY bank ORDER BY year)` gets last year's value for the same bank. `RANK() OVER (PARTITION BY product ORDER BY rate DESC)` ranks banks 1, 2, 3 within each product separately.
+
+## Share of total with SUM() OVER ()
+`SUM(n) OVER ()` adds up the whole column but keeps every row, so `n / SUM(n) OVER ()` gives each row's share of the total in one step.
+
+## Normalizing (complaints per $1 billion)
+Big banks get more complaints just because they have more customers. Dividing complaints by deposits (in $ billions) puts every bank on the same scale, so we compare service, not size.
+
+## Pooled rate vs average of rates
+Peer rate = all peers' complaints / all peers' deposits. That weights each bank by its size. A plain average of the 5 banks' rates would let a small bank count as much as a huge one.
+
+## Spike vs steady growth
+A yearly total can't tell a one-time spike from steady growth. Looking month by month (Q10) shows the shape: TD's debt collection jump rose and then faded, which points to a one-off cause.
+
+## Watch out for column name clashes
+If you name a new column the same as an existing column, `GROUP BY` may use the existing one. Use unique names (like `month_label`).
