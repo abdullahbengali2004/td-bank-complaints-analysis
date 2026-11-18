@@ -90,11 +90,16 @@ WHERE company ILIKE '%TD BANK%'
    OR company ILIKE '%MANUFACTURERS AND TRADERS%'
    OR company ILIKE '%PEOPLE''S UNITED%'
    OR company ILIKE '%PEOPLES UNITED%'
+   -- added in Step 4, after the AI found it had missed these two mergers:
+   OR company ILIKE '%BBVA%'
+   OR company ILIKE '%INVESTORS BANK%'
 GROUP BY company
 ORDER BY n_complaints DESC;
 -- Found: Our six names, plus 4 older names from mergers: SunTrust and BB&T (became Truist in Dec 2019),
 -- Bank of the West (bought by BMO in 2023) and People's United (bought by M&T in 2022). Only one TD name.
 -- "PEOPLES UNITED BANK" (no apostrophe) has just 1 complaint from 2017, so it doesn't matter for 2019 onward.
+-- Added in Step 4: BBVA FINANCIAL CORPORATION (bought by PNC in 2021) and INVESTORS BANK (bought by Citizens in 2022).
+-- The first version of this search missed them. They were caught when checking big deposit jumps in 04_validation.sql.
 
 -- Q6: For the six names confirmed in Step 0, how many complaints per
 -- year? This shows whether each bank has data for every year from 2019.

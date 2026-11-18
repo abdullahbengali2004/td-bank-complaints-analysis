@@ -16,13 +16,19 @@
 --   SunTrust + BB&T -> Truist from 2019 (merged Dec 2019)
 --   People's United -> M&T from 2022 (merged April 2022)
 --   Bank of the West -> BMO from 2023 (bought Feb 2023)
+--   BBVA USA -> PNC from 2021 (bought June 2021)          [added in Step 4]
+--   Investors Bank -> Citizens from 2022 (bought April 2022) [added in Step 4]
 -- Names were found by searching the data (01_explore.sql, Q5), not guessed.
+-- Not included: the 80 HSBC branches Citizens bought in 2022. HSBC kept
+-- running in the US under the same name, so its complaints can't be split.
 CREATE OR REPLACE TABLE bank_lookup AS
 SELECT * FROM (VALUES
     ('TD BANK US HOLDING COMPANY',                  'TD',       2019),
     ('BMO BANK NATIONAL ASSOCIATION',               'BMO',      2019),
     ('BANK OF THE WEST',                            'BMO',      2023),
     ('PNC Bank N.A.',                               'PNC',      2019),
+    ('BBVA FINANCIAL CORPORATION',                  'PNC',      2021),
+    ('INVESTORS BANK',                              'Citizens', 2022),
     ('TRUIST FINANCIAL CORPORATION',                'Truist',   2019),
     ('SUNTRUST BANKS, INC.',                        'Truist',   2019),
     ('BB&T CORPORATION',                            'Truist',   2019),
@@ -133,8 +139,9 @@ SELECT bank,
 FROM complaints_clean
 GROUP BY bank
 ORDER BY bank;
--- Found: 104,688 rows. Merged banks add in only from their from_year: Truist 2019 = 1 + 1,272 (SunTrust) + 740 (BB&T) = 2,013,
--- M&T 2022 = 736 + 46 (People's United) = 782, BMO 2023 = 1,026 + 89 (Bank of the West) = 1,115. TD has the most complaints (29,294).
+-- Found: 105,626 rows. Merged banks add in only from their from_year: Truist 2019 = 1 + 1,272 (SunTrust) + 740 (BB&T) = 2,013,
+-- M&T 2022 = 736 + 46 (People's United) = 782, BMO 2023 = 1,026 + 89 (Bank of the West) = 1,115,
+-- PNC 2021 = 2,238 + 934 (BBVA) = 3,172, Citizens 2022 = 1,826 + 4 (Investors Bank) = 1,830. TD has the most complaints (29,294).
 
 -- Q2: Products after standardizing (should be no old 2019-2023 names left).
 SELECT product, COUNT(*) AS n_complaints, MIN(year) AS first_year, MAX(year) AS last_year

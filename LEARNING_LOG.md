@@ -52,3 +52,15 @@ Returns the first value that is not blank. `COALESCE(state, 'Unknown')` keeps th
 
 ## Keeping the original next to the cleaned value
 We kept `product_original` and `issue_original` next to the cleaned columns. If someone asks "what did the CFPB actually say?", we can show them, and we can check our mapping later.
+
+## LEFT JOIN to find missing matches
+A LEFT JOIN keeps every row from the left table, even with no match on the right. When there is no match, the right side's columns are blank (NULL). So `LEFT JOIN ... WHERE right.column IS NULL` finds rows that are missing a partner, for example a bank-year with no deposits row.
+
+## LAG() (first look)
+`LAG(x) OVER (PARTITION BY bank ORDER BY year)` gives last year's value of x for the same bank. We used it to find big jumps in deposits. PARTITION BY bank restarts the "previous row" for each bank, so TD's 2019 never looks at another bank's 2025.
+
+## Checking against an independent source
+Matching our counts with the CFPB website's own search proves more than checking our tables against themselves. If the download, loading or filtering had a bug, the two numbers would differ.
+
+## PASS / FAIL columns
+Writing checks so they print PASS or FAIL (with CASE WHEN) makes problems easy to spot when re-running everything later, instead of reading every number by eye.
