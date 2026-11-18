@@ -22,3 +22,18 @@ HTTPS sites prove who they are with a certificate, and Python needs a list of tr
 
 ## DuckDB
 A database that runs inside Python with no server, and can run SQL directly on a CSV file without loading it first. It counted 19 million rows in a 5.8 GB file in about 2 seconds, because it reads many parts of the file at once.
+
+## COUNT(*) vs COUNT(column)
+`COUNT(*)` counts every row. `COUNT(column)` only counts rows where that column is not blank (NULL). So `COUNT(*) - COUNT(column)` is a quick way to count missing values.
+
+## COUNT(*) FILTER (WHERE ...)
+Counts only the rows that pass the condition, inside a normal GROUP BY. It lets you make one column per year (a small pivot table) without writing a separate query for each year.
+
+## ILIKE and wildcards
+`ILIKE` is like `LIKE` but ignores upper and lower case. `%` means "any text here", so `'%TD BANK%'` matches any company name containing "TD BANK".
+
+## UNION ALL
+Stacks the results of two queries on top of each other. The queries must have the same number of columns. `UNION ALL` keeps every row; plain `UNION` also removes duplicates.
+
+## Why mergers matter for counting
+When banks merge, old complaints stay under the old name. If we only search the new name, the bank looks like it had almost no complaints before the merger. Deposits change the same way, so we must match complaint names to the deposits that include them.
