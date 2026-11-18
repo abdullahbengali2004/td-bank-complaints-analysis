@@ -85,3 +85,12 @@ A yearly total can't tell a one-time spike from steady growth. Looking month by 
 
 ## Watch out for column name clashes
 If you name a new column the same as an existing column, `GROUP BY` may use the existing one. Use unique names (like `month_label`).
+
+## Long format for dashboards
+Tableau works best with "long" data: one row per bank, year, product (and so on), with a single number column. "Wide" data (one column per year) is easier to read by eye but harder to filter and chart.
+
+## COPY ... TO
+DuckDB's way to save a query result as a file: `COPY (SELECT ...) TO 'file.csv' (HEADER)`. Keeping the export in SQL means the CSVs can be re-made exactly by re-running one file.
+
+## Reading the output back to check it
+After writing a file, read it back and compare its totals with the source table. It catches problems like missing rows or a wrong filter in the export itself.

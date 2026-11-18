@@ -11,6 +11,7 @@ Usage, from the project root:
     python3 scripts/run_sql.py sql/01_explore.sql
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -57,10 +58,12 @@ def print_table(columns, rows) -> None:
 
 
 def main() -> None:
-    sql_path = Path(sys.argv[1])
+    sql_path = Path(sys.argv[1]).resolve()
     sql_text = sql_path.read_text()
 
-    # Run from the project root so paths like 'data/raw/...' work
+    # Work from the project root so paths like 'data/raw/...' (reading)
+    # and 'data/clean/...' (writing CSVs) always point to the right place
+    os.chdir(PROJECT_ROOT)
     con = duckdb.connect(str(DB_PATH))
     con.execute(f"SET file_search_path = '{PROJECT_ROOT}'")
 
