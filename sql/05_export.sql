@@ -25,10 +25,10 @@ COPY (
         SELECT bank,
                year,
                COUNT(*)                                                         AS n_complaints,
-               COUNT(*) FILTER (WHERE timely_response = 'Yes')                  AS n_timely,
-               COUNT(*) FILTER (WHERE company_response <> 'In progress')        AS n_closed,
-               COUNT(*) FILTER (WHERE company_response IN ('Closed with monetary relief',
-                                                           'Closed with non-monetary relief')) AS n_relief
+               SUM(CASE WHEN timely_response = 'Yes' THEN 1 ELSE 0 END)                  AS n_timely,
+               SUM(CASE WHEN company_response <> 'In progress' THEN 1 ELSE 0 END)        AS n_closed,
+               SUM(CASE WHEN company_response IN ('Closed with monetary relief',
+                                                  'Closed with non-monetary relief') THEN 1 ELSE 0 END) AS n_relief
         FROM complaints_clean
         WHERE year BETWEEN 2019 AND 2025
         GROUP BY bank, year
@@ -88,7 +88,7 @@ COPY (
     FROM complaints_clean
     WHERE year BETWEEN 2019 AND 2025
     GROUP BY bank, year, product, issue
-    ORDER BY bank, year, n_complaints DESC
+    ORDER BY bank, year, n_complaints DESC, product, issue  -- product and issue break ties, so every run gives the same row order
 ) TO 'data/clean/03_issues_by_bank_year.csv' (HEADER);
 
 

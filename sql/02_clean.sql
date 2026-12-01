@@ -127,14 +127,14 @@ GROUP BY bank, year;
 
 -- Q1: Rows per bank per year in complaints_clean.
 SELECT bank,
-       COUNT(*) FILTER (WHERE year = 2019) AS y2019,
-       COUNT(*) FILTER (WHERE year = 2020) AS y2020,
-       COUNT(*) FILTER (WHERE year = 2021) AS y2021,
-       COUNT(*) FILTER (WHERE year = 2022) AS y2022,
-       COUNT(*) FILTER (WHERE year = 2023) AS y2023,
-       COUNT(*) FILTER (WHERE year = 2024) AS y2024,
-       COUNT(*) FILTER (WHERE year = 2025) AS y2025,
-       COUNT(*) FILTER (WHERE year = 2026) AS y2026_ytd,
+       SUM(CASE WHEN year = 2019 THEN 1 ELSE 0 END) AS y2019,
+       SUM(CASE WHEN year = 2020 THEN 1 ELSE 0 END) AS y2020,
+       SUM(CASE WHEN year = 2021 THEN 1 ELSE 0 END) AS y2021,
+       SUM(CASE WHEN year = 2022 THEN 1 ELSE 0 END) AS y2022,
+       SUM(CASE WHEN year = 2023 THEN 1 ELSE 0 END) AS y2023,
+       SUM(CASE WHEN year = 2024 THEN 1 ELSE 0 END) AS y2024,
+       SUM(CASE WHEN year = 2025 THEN 1 ELSE 0 END) AS y2025,
+       SUM(CASE WHEN year = 2026 THEN 1 ELSE 0 END) AS y2026_ytd,
        COUNT(*) AS total
 FROM complaints_clean
 GROUP BY bank

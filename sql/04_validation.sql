@@ -75,8 +75,8 @@ WITH complaint_bank_years AS (
     WHERE year BETWEEN 2019 AND 2025
 )
 SELECT COUNT(*) AS n_bank_years,
-       COUNT(*) FILTER (WHERE d.bank IS NULL) AS n_missing_deposits,
-       CASE WHEN COUNT(*) FILTER (WHERE d.bank IS NULL) = 0 AND COUNT(*) = 42
+       SUM(CASE WHEN d.bank IS NULL THEN 1 ELSE 0 END) AS n_missing_deposits,
+       CASE WHEN SUM(CASE WHEN d.bank IS NULL THEN 1 ELSE 0 END) = 0 AND COUNT(*) = 42
             THEN 'PASS' ELSE 'FAIL' END AS result
 FROM complaint_bank_years AS c
 LEFT JOIN deposits AS d

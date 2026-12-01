@@ -82,14 +82,14 @@ with_deposits AS (
     JOIN deposits AS d ON y.bank = d.bank AND y.year = d.year
 )
 SELECT year,
-       ROUND(SUM(n_complaints) FILTER (WHERE bank = 'TD')
-             / SUM(deposits_billions) FILTER (WHERE bank = 'TD'), 2)  AS td_per_1b,
-       ROUND(SUM(n_complaints) FILTER (WHERE bank <> 'TD')
-             / SUM(deposits_billions) FILTER (WHERE bank <> 'TD'), 2) AS peers_per_1b,
-       ROUND((SUM(n_complaints) FILTER (WHERE bank = 'TD')
-              / SUM(deposits_billions) FILTER (WHERE bank = 'TD'))
-           / (SUM(n_complaints) FILTER (WHERE bank <> 'TD')
-              / SUM(deposits_billions) FILTER (WHERE bank <> 'TD')), 2) AS td_vs_peers
+       ROUND(SUM(CASE WHEN bank = 'TD' THEN n_complaints ELSE 0 END)
+             / SUM(CASE WHEN bank = 'TD' THEN deposits_billions ELSE 0 END), 2)  AS td_per_1b,
+       ROUND(SUM(CASE WHEN bank <> 'TD' THEN n_complaints ELSE 0 END)
+             / SUM(CASE WHEN bank <> 'TD' THEN deposits_billions ELSE 0 END), 2) AS peers_per_1b,
+       ROUND((SUM(CASE WHEN bank = 'TD' THEN n_complaints ELSE 0 END)
+              / SUM(CASE WHEN bank = 'TD' THEN deposits_billions ELSE 0 END))
+           / (SUM(CASE WHEN bank <> 'TD' THEN n_complaints ELSE 0 END)
+              / SUM(CASE WHEN bank <> 'TD' THEN deposits_billions ELSE 0 END)), 2) AS td_vs_peers
 FROM with_deposits
 GROUP BY year
 ORDER BY year;
@@ -105,8 +105,8 @@ ORDER BY year;
 -- SUM(...) OVER () adds up the whole column, so each row can be divided by the total.
 WITH td_products AS (
     SELECT product,
-           COUNT(*) FILTER (WHERE year = 2019) AS n_2019,
-           COUNT(*) FILTER (WHERE year = 2025) AS n_2025
+           SUM(CASE WHEN year = 2019 THEN 1 ELSE 0 END) AS n_2019,
+           SUM(CASE WHEN year = 2025 THEN 1 ELSE 0 END) AS n_2025
     FROM complaints_clean
     WHERE bank = 'TD'
     GROUP BY product
@@ -129,8 +129,8 @@ ORDER BY n_2025 DESC;
 WITH td_issues AS (
     SELECT product,
            issue,
-           COUNT(*) FILTER (WHERE year = 2024) AS n_2024,
-           COUNT(*) FILTER (WHERE year = 2025) AS n_2025
+           SUM(CASE WHEN year = 2024 THEN 1 ELSE 0 END) AS n_2024,
+           SUM(CASE WHEN year = 2025 THEN 1 ELSE 0 END) AS n_2025
     FROM complaints_clean
     WHERE bank = 'TD'
     GROUP BY product, issue
@@ -190,23 +190,46 @@ ORDER BY b.product, rank_in_product;
 --   relief_rate = % of closed complaints that ended with money back (monetary)
 --                 or another fix (non-monetary), instead of just an explanation.
 -- "In progress" complaints are left out of the relief rate, since they have no outcome yet.
-SELECT bank,
-       COUNT(*) FILTER (WHERE year = 2025) AS n_2025,
-       ROUND(100.0 * COUNT(*) FILTER (WHERE year = 2025 AND timely_response = 'Yes')
-             / COUNT(*) FILTER (WHERE year = 2025), 1)                                  AS timely_rate_2025,
-       ROUND(100.0 * COUNT(*) FILTER (WHERE year = 2025 AND company_response = 'Closed with monetary relief')
-             / COUNT(*) FILTER (WHERE year = 2025 AND company_response <> 'In progress'), 1) AS monetary_rate_2025,
-       ROUND(100.0 * COUNT(*) FILTER (WHERE year = 2025 AND company_response = 'Closed with non-monetary relief')
-             / COUNT(*) FILTER (WHERE year = 2025 AND company_response <> 'In progress'), 1) AS non_monetary_rate_2025,
-       ROUND(100.0 * COUNT(*) FILTER (WHERE year = 2025 AND company_response IN
-                     ('Closed with monetary relief', 'Closed with non-monetary relief'))
-             / COUNT(*) FILTER (WHERE year = 2025 AND company_response <> 'In progress'), 1) AS relief_rate_2025,
-       ROUND(100.0 * COUNT(*) FILTER (WHERE year <= 2025 AND company_response IN
-                     ('Closed with monetary relief', 'Closed with non-monetary relief'))
-             / COUNT(*) FILTER (WHERE year <= 2025 AND company_response <> 'In progress'), 1) AS relief_rate_2019_2025
-FROM complaints_clean
-GROUP BY bank
-ORDER BY relief_rate_2025 DESC;
+-- Step 1 (flags): turn each complaint into 1/0 flags with CASE WHEN, so we can add them up.
+-- Step 2 (rates_2025): add up the flags for 2025 and divide to get each rate.
+-- Step 3 (rates_all): the same relief rate for 2019 to 2025 combined.
+WITH flags AS (
+    SELECT bank,
+           year,
+           CASE WHEN timely_response = 'Yes' THEN 1 ELSE 0 END                            AS is_timely,
+           CASE WHEN company_response = 'Closed with monetary relief' THEN 1 ELSE 0 END     AS is_monetary,
+           CASE WHEN company_response = 'Closed with non-monetary relief' THEN 1 ELSE 0 END AS is_non_monetary,
+           CASE WHEN company_response <> 'In progress' THEN 1 ELSE 0 END                  AS is_closed
+    FROM complaints_clean
+    WHERE year BETWEEN 2019 AND 2025
+),
+rates_2025 AS (
+    SELECT bank,
+           COUNT(*)                                                              AS n_2025,
+           ROUND(100.0 * SUM(is_timely) / COUNT(*), 1)                           AS timely_rate_2025,
+           ROUND(100.0 * SUM(is_monetary) / SUM(is_closed), 1)                   AS monetary_rate_2025,
+           ROUND(100.0 * SUM(is_non_monetary) / SUM(is_closed), 1)               AS non_monetary_rate_2025,
+           ROUND(100.0 * (SUM(is_monetary) + SUM(is_non_monetary)) / SUM(is_closed), 1) AS relief_rate_2025
+    FROM flags
+    WHERE year = 2025
+    GROUP BY bank
+),
+rates_all AS (
+    SELECT bank,
+           ROUND(100.0 * (SUM(is_monetary) + SUM(is_non_monetary)) / SUM(is_closed), 1) AS relief_rate_2019_2025
+    FROM flags
+    GROUP BY bank
+)
+SELECT r.bank,
+       r.n_2025,
+       r.timely_rate_2025,
+       r.monetary_rate_2025,
+       r.non_monetary_rate_2025,
+       r.relief_rate_2025,
+       a.relief_rate_2019_2025
+FROM rates_2025 AS r
+JOIN rates_all AS a ON r.bank = a.bank
+ORDER BY r.relief_rate_2025 DESC;
 -- Found: All banks answer on time almost always (99.9 to 100%), so timeliness doesn't separate them.
 -- TD's relief rate is high: 27.5% in 2025 (2nd after BMO's 27.8%) and 34.5% across 2019 to 2025 (the highest).
 -- So TD fixes a lot of complaints once filed; the problem is how many come in. Caveat: banks code responses
@@ -223,7 +246,7 @@ ORDER BY relief_rate_2025 DESC;
 SELECT state,
        COUNT(*)                                                     AS n_complaints,
        ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1)           AS share_pct,
-       ROUND(100.0 * COUNT(*) FILTER (WHERE product = 'Credit card') / COUNT(*), 1) AS credit_card_pct
+       ROUND(100.0 * SUM(CASE WHEN product = 'Credit card' THEN 1 ELSE 0 END) / COUNT(*), 1) AS credit_card_pct
 FROM complaints_clean
 WHERE bank = 'TD' AND year BETWEEN 2019 AND 2025
 GROUP BY state
@@ -240,16 +263,27 @@ LIMIT 15;
 -- Q9: Why does TD get so many complaints from states with no TD branches (like CA)?
 -- Compare TD's product mix in CA (no branches) with NY and FL (many branches), 2019 to 2025.
 -- Each column is the % of that state's TD complaints in each product.
-SELECT product,
-       ROUND(100.0 * COUNT(*) FILTER (WHERE state = 'CA')
-             / SUM(COUNT(*) FILTER (WHERE state = 'CA')) OVER (), 1) AS ca_pct,
-       ROUND(100.0 * COUNT(*) FILTER (WHERE state = 'NY')
-             / SUM(COUNT(*) FILTER (WHERE state = 'NY')) OVER (), 1) AS ny_pct,
-       ROUND(100.0 * COUNT(*) FILTER (WHERE state = 'FL')
-             / SUM(COUNT(*) FILTER (WHERE state = 'FL')) OVER (), 1) AS fl_pct
-FROM complaints_clean
-WHERE bank = 'TD' AND year BETWEEN 2019 AND 2025
-GROUP BY product
+-- Step 1 (td): only TD complaints from 2019 to 2025.
+-- Step 2 (state_totals): how many TD complaints each state has in total.
+-- Step 3: count each product per state with CASE WHEN, and divide by that state's total.
+WITH td AS (
+    SELECT product, state
+    FROM complaints_clean
+    WHERE bank = 'TD' AND year BETWEEN 2019 AND 2025
+),
+state_totals AS (
+    SELECT SUM(CASE WHEN state = 'CA' THEN 1 ELSE 0 END) AS ca_total,
+           SUM(CASE WHEN state = 'NY' THEN 1 ELSE 0 END) AS ny_total,
+           SUM(CASE WHEN state = 'FL' THEN 1 ELSE 0 END) AS fl_total
+    FROM td
+)
+SELECT td.product,
+       ROUND(100.0 * SUM(CASE WHEN td.state = 'CA' THEN 1 ELSE 0 END) / s.ca_total, 1) AS ca_pct,
+       ROUND(100.0 * SUM(CASE WHEN td.state = 'NY' THEN 1 ELSE 0 END) / s.ny_total, 1) AS ny_pct,
+       ROUND(100.0 * SUM(CASE WHEN td.state = 'FL' THEN 1 ELSE 0 END) / s.fl_total, 1) AS fl_pct
+FROM td
+CROSS JOIN state_totals AS s
+GROUP BY td.product, s.ca_total, s.ny_total, s.fl_total
 ORDER BY ca_pct DESC
 LIMIT 6;
 -- Found: In CA, only 3.8% of TD complaints are about checking/savings, vs 44.4% in NY and 35.6% in FL.
@@ -262,7 +296,7 @@ LIMIT 6;
 -- already has a column called month (1 to 12). GROUP BY month would merge every January together.
 SELECT strftime(year_month, '%Y-%m') AS month_label,
        COUNT(*) AS n_complaints,
-       COUNT(*) FILTER (WHERE subissue = 'Threatened or suggested your credit would be damaged') AS n_credit_threat_subissue
+       SUM(CASE WHEN subissue = 'Threatened or suggested your credit would be damaged' THEN 1 ELSE 0 END) AS n_credit_threat_subissue
 FROM complaints_clean
 WHERE bank = 'TD'
   AND issue = 'Took or threatened to take negative or legal action'
@@ -272,3 +306,18 @@ ORDER BY year_month;
 -- Found: A wave, not steady growth. 1 to 8 a month in 2024, then rising from mid-2025 to a peak of 101 in Dec 2025,
 -- then 3 to 14 a month since July 2026. Almost all are one sub-issue: "Threatened or suggested your credit would be damaged".
 -- TD should check its own records for a collections process change or letter campaign in mid-2025.
+
+-- Q11: Why a pooled peer rate? Compare it with a simple average of the 5 peer rates, for 2025.
+-- Pooled = all peers' complaints / all peers' deposits (each bank weighted by its size).
+-- Simple average = average of the 5 banks' own rates (tiny BMO counts as much as huge PNC).
+WITH peers_2025 AS (
+    SELECT c.bank, COUNT(*) AS n_complaints, d.deposits_billions
+    FROM complaints_clean AS c
+    JOIN deposits AS d ON c.bank = d.bank AND c.year = d.year
+    WHERE c.year = 2025 AND c.bank <> 'TD'
+    GROUP BY c.bank, d.deposits_billions
+)
+SELECT ROUND(SUM(n_complaints) / SUM(deposits_billions), 2)  AS pooled_rate,
+       ROUND(AVG(n_complaints / deposits_billions), 2)        AS simple_average_rate
+FROM peers_2025;
+-- Found: pooled 8.99 vs simple average 8.67. We use pooled, so each peer counts in proportion to its size.

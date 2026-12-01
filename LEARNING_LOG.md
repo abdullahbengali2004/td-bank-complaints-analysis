@@ -44,6 +44,9 @@ When banks merge, old complaints stay under the old name. If we only search the 
 ## CASE WHEN
 SQL's version of if / else. It checks each condition from top to bottom and uses the first one that is true. We used it to change old product names into new ones, and to split "Credit card or prepaid card" using the sub-product.
 
+## Counting with SUM(CASE WHEN ... THEN 1 ELSE 0 END)
+Turns each row into a 1 (matches) or 0 (doesn't), so adding them up counts only the matching rows. It does the same job as `COUNT(*) FILTER (WHERE ...)`, but works in almost every database (SQL Server, BigQuery, Snowflake), so it's the version I use in `03_analysis.sql`.
+
 ## CAST and data types
 The raw data is all text. `CAST(x AS DATE)` and `CAST(x AS BIGINT)` turn text into real dates and numbers, so we can do date math and sort correctly. If any value can't be converted, the query fails, which is a free quality check.
 
@@ -94,3 +97,6 @@ DuckDB's way to save a query result as a file: `COPY (SELECT ...) TO 'file.csv' 
 
 ## Reading the output back to check it
 After writing a file, read it back and compare its totals with the source table. It catches problems like missing rows or a wrong filter in the export itself.
+
+## Breaking ties in ORDER BY
+If two rows have the same value in the sort column (like two states with 851 complaints), SQL can return them in either order, and the order can change between runs. Adding another column to `ORDER BY` (like `state`) fixes the order, so rerunning gives exactly the same output.

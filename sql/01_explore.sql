@@ -48,7 +48,7 @@ WHERE table_name = 'complaints_raw';
 -- and that format sorts correctly, so MIN and MAX work on text.
 SELECT MIN(date_received) AS first_date,
        MAX(date_received) AS last_date,
-       COUNT(*) FILTER (WHERE date_received IS NULL) AS missing_dates
+       SUM(CASE WHEN date_received IS NULL THEN 1 ELSE 0 END) AS missing_dates
 FROM complaints_raw;
 -- Found: Dec 1, 2011 to Nov 17, 2026. No missing dates. 2026 is a partial year (to Nov 17).
 
@@ -104,14 +104,14 @@ ORDER BY n_complaints DESC;
 -- Q6: For the six names confirmed in Step 0, how many complaints per
 -- year? This shows whether each bank has data for every year from 2019.
 SELECT company,
-       COUNT(*) FILTER (WHERE LEFT(date_received, 4) = '2019') AS y2019,
-       COUNT(*) FILTER (WHERE LEFT(date_received, 4) = '2020') AS y2020,
-       COUNT(*) FILTER (WHERE LEFT(date_received, 4) = '2021') AS y2021,
-       COUNT(*) FILTER (WHERE LEFT(date_received, 4) = '2022') AS y2022,
-       COUNT(*) FILTER (WHERE LEFT(date_received, 4) = '2023') AS y2023,
-       COUNT(*) FILTER (WHERE LEFT(date_received, 4) = '2024') AS y2024,
-       COUNT(*) FILTER (WHERE LEFT(date_received, 4) = '2025') AS y2025,
-       COUNT(*) FILTER (WHERE LEFT(date_received, 4) = '2026') AS y2026_ytd
+       SUM(CASE WHEN LEFT(date_received, 4) = '2019' THEN 1 ELSE 0 END) AS y2019,
+       SUM(CASE WHEN LEFT(date_received, 4) = '2020' THEN 1 ELSE 0 END) AS y2020,
+       SUM(CASE WHEN LEFT(date_received, 4) = '2021' THEN 1 ELSE 0 END) AS y2021,
+       SUM(CASE WHEN LEFT(date_received, 4) = '2022' THEN 1 ELSE 0 END) AS y2022,
+       SUM(CASE WHEN LEFT(date_received, 4) = '2023' THEN 1 ELSE 0 END) AS y2023,
+       SUM(CASE WHEN LEFT(date_received, 4) = '2024' THEN 1 ELSE 0 END) AS y2024,
+       SUM(CASE WHEN LEFT(date_received, 4) = '2025' THEN 1 ELSE 0 END) AS y2025,
+       SUM(CASE WHEN LEFT(date_received, 4) = '2026' THEN 1 ELSE 0 END) AS y2026_ytd
 FROM complaints_raw
 WHERE company IN ('TD BANK US HOLDING COMPANY', 'BMO BANK NATIONAL ASSOCIATION',
                   'PNC Bank N.A.', 'TRUIST FINANCIAL CORPORATION',
@@ -218,7 +218,7 @@ FROM complaints_raw
 WHERE company = 'TD BANK US HOLDING COMPANY'
   AND date_received >= '2019-01-01'
 GROUP BY state
-ORDER BY n_complaints DESC
+ORDER BY n_complaints DESC, state  -- state breaks ties (IL and GA both have 851)
 LIMIT 15;
 -- Found: NY (4,844), FL (3,780), CA (2,853) and NJ (2,792) lead. CA and TX are outside TD's East Coast branch area,
 -- possibly from TD Bank USA's store credit cards. Worth checking by product in the analysis.
