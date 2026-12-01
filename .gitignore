@@ -18,3 +18,6 @@ AI_LOG.md
 *.twb
 *.twbr
 *.twbx
+
+# Project brief for the AI assistant, kept locally only
+CLAUDE.md
