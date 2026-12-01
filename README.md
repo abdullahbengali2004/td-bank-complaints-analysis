@@ -218,11 +218,13 @@ ORDER BY year_month;
 
 ## How I used AI
 
-I used Claude Code throughout this project. I told it which questions I wanted to answer and what data I needed for each one, and it wrote the SQL queries and Python scripts. Before moving on to each step, I checked that the results made sense. That's how I caught a few mistakes, like the first company search missing banks that had merged into Truist and BMO, which made Truist show only 1 complaint in 2019.
+I worked through the SQL with Claude Code. I decided which questions to answer and what data I needed, and Claude drafted the queries and Python scripts. I then ran the queries myself in DBeaver, checked the results, and asked for changes when something looked wrong or more complicated than it needed to be. For example, I had all the queries rewritten with `CASE WHEN`, which I find easier to read and which works in most databases. I also used Claude to teach me the SQL I hadn't used before (CTEs, `LAG()`, `RANK()` and `CASE WHEN` counting), so I could understand and explain each query instead of just copying it. Checking every step is how I caught mistakes, like the first company search missing banks that had merged into Truist and BMO, which made Truist show only 1 complaint in 2019.
 
 ## What I learned
 
 This was my first full project using SQL, and my first time working with a dataset this big (19.2 million rows), so it was a huge learning curve. I had to learn new tools along the way: DuckDB to run SQL on a file too big for Excel, DBeaver to look at the tables and run queries myself, and Tableau to turn the results into an actual dashboard instead of just tables. Working with Claude also taught me a lot of SQL I hadn't used before, like CTEs, `LAG()` and `RANK() OVER (PARTITION BY ...)`, and when to use each one to get exactly the data I needed. The biggest lesson was that raw numbers can be misleading. TD and Truist had similar complaint counts in 2025, but once I adjusted for size, TD's rate was much higher.
+
+Going forward, I want to get more comfortable with other tools used for projects like this, especially BigQuery, which I first used in a course. I'm looking forward to using it in future projects.
 
 ## How to run it
 

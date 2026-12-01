@@ -12,7 +12,7 @@
 -- Maps each CFPB company name to our short bank name.
 -- from_year = first year we count that company's complaints.
 -- For banks that were bought, from_year is the first year the buyer's
--- year-end deposits include them (decision logged in AI_LOG.md, Step 2):
+-- year-end deposits include them:
 --   SunTrust + BB&T -> Truist from 2019 (merged Dec 2019)
 --   People's United -> M&T from 2022 (merged April 2022)
 --   Bank of the West -> BMO from 2023 (bought Feb 2023)

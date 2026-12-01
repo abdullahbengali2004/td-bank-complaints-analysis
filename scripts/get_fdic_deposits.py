@@ -14,7 +14,7 @@ decisions are visible and easy to check.
 Notes:
 - DEP is total deposits in THOUSANDS of dollars (FDIC's unit).
 - CERT is the FDIC's ID number for a bank charter. We found these by
-  searching the FDIC API by name in Step 0 (see AI_LOG.md). IDs don't change
+  searching the FDIC API by name before downloading. IDs don't change
   when a bank renames itself (for example BMO Harris Bank became BMO Bank).
 
 Only uses the Python standard library, so no installs are needed.

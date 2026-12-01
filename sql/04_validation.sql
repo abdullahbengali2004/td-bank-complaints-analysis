@@ -150,7 +150,7 @@ WHERE prev_billions IS NOT NULL
 ORDER BY bank, year;
 -- Found: One CHECK: BMO 2023 +45.5%, explained by buying Bank of the West (Feb 2023). Other 20%+ jumps:
 -- TD +31.0% and PNC +28.6% in 2020 (pandemic deposit surge across US banks), PNC 2021 +21.8% (bought BBVA USA, June 2021,
--- now included: this check is how we noticed BBVA was missing, see AI_LOG.md),
+-- now included: this check is how we noticed BBVA was missing),
 -- M&T 2020 +25.6% and 2022 +24.1% (bought People's United). No zero or negative deposits.
 
 
@@ -205,4 +205,4 @@ UNION ALL
 SELECT 'Truist 2019 (with SunTrust and BB&T)', COUNT(*) FROM complaints_clean WHERE bank = 'Truist' AND year = 2019
 UNION ALL
 SELECT 'BMO 2023 (with Bank of the West)',     COUNT(*) FROM complaints_clean WHERE bank = 'BMO' AND year = 2023;
--- Found: All 8 counts match the CFPB website's API exactly (checked 2026-11-18, see AI_LOG.md).
+-- Found: All 8 counts match the CFPB website's API exactly (checked 2026-11-18).

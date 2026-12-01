@@ -69,7 +69,7 @@ ORDER BY year;
 -- Q5: Which company names match our banks, including names from
 -- before mergers? ILIKE is a case-insensitive LIKE, and % means
 -- "anything here". We search broadly first, then pick the right
--- names by hand (and confirm them with Abdullah).
+-- names by hand.
 SELECT company,
        COUNT(*) AS n_complaints,
        MIN(LEFT(date_received, 4)) AS first_year,
