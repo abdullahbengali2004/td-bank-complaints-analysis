@@ -34,6 +34,7 @@ Complaints aren't proof that a bank did anything wrong (more on this in [Limitat
 - **Banks:** TD Bank US, plus BMO (US), PNC, Truist, Citizens and M&T, which are all similar regional banks. Years 2019 to 2025.
 - **Tools:**
   - **DuckDB** to run SQL directly on the 5.8 GB file
+  - **DBeaver** to look at the tables and run queries
   - **Python** to download the data
   - **Tableau Public** for the dashboard
   - **Git** for version control
@@ -73,7 +74,7 @@ ORDER BY y.year, rank_in_year;
 | TD vs peers | 1.20x | 1.00x | 1.38x | 1.31x | 1.45x | 1.62x | 1.99x |
 
 - TD was about level with its peers in 2020, but the gap grew every year from 2022 to 2025.
-- Both sides of the ratio moved against TD. Its complaints went from 3,248 in 2022 to 5,594 in 2025, while its deposits fell from $396.7B in 2021 to $312.3B in 2025.
+- Both sides of the ratio moved against TD. From 2021 to 2025, its complaints rose from 3,276 to 5,594 while its deposits fell from $396.7B to $312.3B.
 - Truist (12.54) and Citizens (10.83) were next. BMO was the lowest at 6.23.
 
 ### 2. What is driving TD's complaints?
@@ -173,7 +174,7 @@ ORDER BY ca_pct DESC;
 | Debt collection | 17.1% | 5.1% |
 | Checking or savings | 3.8% | 44.4% |
 
-Only 3.8% of California complaints are about bank accounts. The rest are credit products, which fits with store card customers who never visit a TD branch.
+Only 3.8% of California complaints are about bank accounts. Almost 90% are about credit products, which fits with store card customers who never visit a TD branch.
 
 ### 5. Is anything changing quickly?
 
@@ -191,6 +192,8 @@ ORDER BY year_month;
 ```
 
 ![TD complaints by product over time](images/trend.png)
+
+The chart shows all of TD's complaints by product each quarter. The orange debt collection line shows the same wave.
 
 - It was a wave. There were 1 to 8 complaints a month in 2024, then numbers rose from mid-2025 to a peak of 101 in December 2025. They stayed at 33 to 59 a month until June 2026, then dropped to 3 to 14 a month from July 2026.
 - Almost all of them were about the same thing: being told their credit would be damaged.
@@ -218,11 +221,11 @@ ORDER BY year_month;
 
 ## How I used AI
 
-I worked through the SQL with Claude Code. I decided which questions to answer and what data I needed, and Claude drafted the queries and Python scripts. I then ran the queries myself in DBeaver, checked the results, and asked for changes when something looked wrong or more complicated than it needed to be. For example, I had all the queries rewritten with `CASE WHEN`, which I find easier to read and which works in most databases. I also used Claude to teach me the SQL I hadn't used before (CTEs, `LAG()`, `RANK()` and `CASE WHEN` counting), so I could understand and explain each query instead of just copying it. Checking every step is how I caught mistakes, like the first company search missing banks that had merged into Truist and BMO, which made Truist show only 1 complaint in 2019.
+I worked through the SQL with Claude Code. I decided which questions to answer and what data I needed, and Claude drafted the queries and Python scripts. I ran queries myself in DBeaver, checked the results, and asked for changes when something looked wrong or more complicated than it needed to be. For example, I had all the queries rewritten with `CASE WHEN`, which I find easier to read and which works in most databases. I also used Claude to teach me the SQL I hadn't used before (CTEs, `LAG()`, `RANK()` and `CASE WHEN` counting), so I could understand and explain each query instead of just copying it. Checking every step is how I caught mistakes, like the first company search missing banks that had merged into Truist and BMO, which made Truist show only 1 complaint in 2019.
 
 ## What I learned
 
-This was my first full project using SQL, and my first time working with a dataset this big (19.2 million rows), so it was a huge learning curve. I had to learn new tools along the way: DuckDB to run SQL on a file too big for Excel, DBeaver to look at the tables and run queries myself, and Tableau to turn the results into an actual dashboard instead of just tables. Working with Claude also taught me a lot of SQL I hadn't used before, like CTEs, `LAG()` and `RANK() OVER (PARTITION BY ...)`, and when to use each one to get exactly the data I needed. The biggest lesson was that raw numbers can be misleading. TD and Truist had similar complaint counts in 2025, but once I adjusted for size, TD's rate was much higher.
+This was my first full project using SQL, and my first time working with a dataset this big (19.2 million rows), so it was a huge learning curve. I had to learn new tools along the way: DuckDB to run SQL on a file too big for Excel, DBeaver to look at the tables and run queries myself, and Tableau to turn the results into an actual dashboard instead of just tables. I also picked up a lot of SQL I hadn't used before, like CTEs, `LAG()` and `RANK() OVER (PARTITION BY ...)`, and learned when to use each one to get exactly the data I needed. The biggest lesson was that raw numbers can be misleading. TD and Truist had similar complaint counts in 2025, but once I adjusted for size, TD's rate was much higher.
 
 Going forward, I want to get more comfortable with other tools used for projects like this, especially BigQuery, which I first used in a course. I'm looking forward to using it in future projects.
 
@@ -238,11 +241,12 @@ python3 scripts/run_sql.py sql/02_clean.sql
 python3 scripts/run_sql.py sql/04_validation.sql
 python3 scripts/run_sql.py sql/03_analysis.sql
 python3 scripts/run_sql.py sql/05_export.sql    # writes the dashboard CSVs to data/clean/
+python3 scripts/spot_check_cfpb.py           # optional: compares a few counts with the CFPB website
 ```
 
 | Folder | What's in it |
 |---|---|
 | `scripts/` | Python scripts to download data, run SQL files and spot-check against the CFPB website |
-| `sql/` | Explore, clean, analyze, validate and export, in that order |
+| `sql/` | Explore, clean, validate, analyze and export (run in the order shown above) |
 | `data/clean/` | The 4 CSVs the dashboard uses |
 | `images/` | Dashboard and chart screenshots |
