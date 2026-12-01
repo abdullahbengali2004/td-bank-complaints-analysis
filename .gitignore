@@ -10,3 +10,11 @@ data/raw/
 .DS_Store
 __pycache__/
 .venv/
+
+# Private process notes, kept locally only
+AI_LOG.md
+
+# Tableau workbook files (the live dashboard on Tableau Public is the main copy)
+*.twb
+*.twbr
+*.twbx
